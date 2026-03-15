@@ -79,7 +79,8 @@ export default function TrendsLineChart({
               type="monotone"
               dataKey={kw}
               stroke={EXCHANGE_COLORS[kw] ?? "#6b7280"}
-              strokeWidth={2}
+              strokeWidth={kw === "Bitvavo" ? 3 : 1.5}
+              strokeOpacity={kw === "Bitvavo" ? 1 : 0.7}
               dot={false}
             />
           ))}

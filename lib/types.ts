@@ -63,8 +63,31 @@ export interface CountryTrend {
   averages: Record<string, number>;
 }
 
+export interface TrendsMomentum {
+  exchange: string;
+  recentAvg: number;
+  fullAvg: number;
+  delta: number;
+  direction: "up" | "down" | "flat";
+}
+
+export interface CountrySearchShare {
+  geo: string;
+  geoName: string;
+  shares: Record<string, number>;
+  leader: string;
+}
+
+export interface TrendsInsightsData {
+  momentum: TrendsMomentum[];
+  countryShares: CountrySearchShare[];
+  bitvavoLeadsIn: string[];
+  bitvavoOverallShare: number;
+}
+
 export interface SearchTrendsResponse {
   countries: CountryTrend[];
   keywords: string[];
+  insights: TrendsInsightsData;
   fetchedAt: string;
 }

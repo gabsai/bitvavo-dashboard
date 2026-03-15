@@ -1,5 +1,12 @@
 import { interestOverTime } from "google-trends-api";
-import { CountryTrend, SearchTrendsResponse, TrendPoint } from "@/lib/types";
+import {
+  CountryTrend,
+  CountrySearchShare,
+  SearchTrendsResponse,
+  TrendPoint,
+  TrendsInsightsData,
+  TrendsMomentum,
+} from "@/lib/types";
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -63,6 +70,78 @@ async function fetchCountryTrend(
   };
 }
 
+function computeTrendsInsights(
+  countries: CountryTrend[],
+  keywords: string[]
+): TrendsInsightsData {
+  // Momentum: compare last ~13 points (3 months) vs full year per exchange
+  const momentum: TrendsMomentum[] = keywords.map((kw) => {
+    const allVals: number[] = [];
+    for (const c of countries) {
+      for (const t of c.timeline) {
+        allVals.push(t.values[kw] ?? 0);
+      }
+    }
+    const fullAvg =
+      allVals.length > 0
+        ? allVals.reduce((a, b) => a + b, 0) / allVals.length
+        : 0;
+    const recentSlice = allVals.slice(-13 * countries.length);
+    const recentAvg =
+      recentSlice.length > 0
+        ? recentSlice.reduce((a, b) => a + b, 0) / recentSlice.length
+        : 0;
+    const delta = Math.round((recentAvg - fullAvg) * 10) / 10;
+    const direction: TrendsMomentum["direction"] =
+      delta > 2 ? "up" : delta < -2 ? "down" : "flat";
+    return {
+      exchange: kw,
+      recentAvg: Math.round(recentAvg * 10) / 10,
+      fullAvg: Math.round(fullAvg * 10) / 10,
+      delta,
+      direction,
+    };
+  });
+
+  // Search share per country
+  const countryShares: CountrySearchShare[] = countries.map((c) => {
+    const total = Object.values(c.averages).reduce((a, b) => a + b, 0);
+    const shares: Record<string, number> = {};
+    for (const kw of keywords) {
+      shares[kw] = total > 0 ? Math.round(((c.averages[kw] ?? 0) / total) * 1000) / 10 : 0;
+    }
+    let leader = keywords[0];
+    let maxShare = 0;
+    for (const kw of keywords) {
+      if (shares[kw] > maxShare) {
+        maxShare = shares[kw];
+        leader = kw;
+      }
+    }
+    return { geo: c.geo, geoName: c.geoName, shares, leader };
+  });
+
+  // Bitvavo summary
+  const bitvavoLeadsIn = countryShares
+    .filter((cs) => cs.leader === "Bitvavo")
+    .map((cs) => cs.geoName);
+
+  const totalAllCountries = countries.reduce(
+    (sum, c) => sum + Object.values(c.averages).reduce((a, b) => a + b, 0),
+    0
+  );
+  const totalBitvavo = countries.reduce(
+    (sum, c) => sum + (c.averages["Bitvavo"] ?? 0),
+    0
+  );
+  const bitvavoOverallShare =
+    totalAllCountries > 0
+      ? Math.round((totalBitvavo / totalAllCountries) * 1000) / 10
+      : 0;
+
+  return { momentum, countryShares, bitvavoLeadsIn, bitvavoOverallShare };
+}
+
 export async function fetchSearchTrends(): Promise<SearchTrendsResponse> {
   const countries: CountryTrend[] = [];
 
@@ -83,9 +162,12 @@ export async function fetchSearchTrends(): Promise<SearchTrendsResponse> {
     }
   }
 
+  const insights = computeTrendsInsights(countries, KEYWORDS);
+
   return {
     countries,
     keywords: KEYWORDS,
+    insights,
     fetchedAt: new Date().toISOString(),
   };
 }

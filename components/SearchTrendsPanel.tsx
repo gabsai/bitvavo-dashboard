@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { SearchTrendsResponse } from "@/lib/types";
 import TrendsHeatmap from "@/components/TrendsHeatmap";
+import TrendsInsights from "@/components/TrendsInsights";
 import TrendsLineChart from "@/components/TrendsLineChart";
 import SkeletonChart from "@/components/SkeletonChart";
 
@@ -85,6 +86,9 @@ export default function SearchTrendsPanel() {
         </select>
       </div>
 
+      {/* Insights Cards */}
+      <TrendsInsights insights={data.insights} />
+
       {/* Heatmap — grouped bar chart */}
       <TrendsHeatmap countries={filteredCountries} keywords={data.keywords} />
 
@@ -92,6 +96,14 @@ export default function SearchTrendsPanel() {
       {lineChartCountry && (
         <TrendsLineChart country={lineChartCountry} keywords={data.keywords} />
       )}
+
+      {/* Data Source Footer */}
+      <div className="flex items-center justify-between rounded-lg bg-gray-900/50 px-4 py-2.5 text-xs text-gray-500">
+        <span>
+          Google Trends — relative search interest on a 0–100 scale
+        </span>
+        <span>Last updated: {new Date(data.fetchedAt).toLocaleString()}</span>
+      </div>
     </div>
   );
 }

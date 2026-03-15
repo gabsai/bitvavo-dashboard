@@ -75,6 +75,7 @@ export default function TrendsHeatmap({
               key={kw}
               dataKey={kw}
               fill={EXCHANGE_COLORS[kw] ?? "#6b7280"}
+              fillOpacity={kw === "Bitvavo" ? 1 : 0.65}
               radius={[4, 4, 0, 0]}
             />
           ))}
